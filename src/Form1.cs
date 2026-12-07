@@ -154,6 +154,7 @@ public partial class Form1 : Form
         {
             if (selectedItem != null)
             {
+            sendNestedItemsToFront(selectedItem.locationId);
             inventoryList.Nodes.Remove(selectedItem.node);
             InventoryTable.RemoveAll(item => item.Id == selectedItem.Id);
             lookUpTable.Remove(selectedItem.Id);
@@ -200,6 +201,15 @@ public partial class Form1 : Form
             sum = sum + (item.price*item.quantity);
         }
         return sum;
+    }
+    private void sendNestedItemsToFront(int vacatedItemId)
+    {
+    foreach (var item in InventoryTable){
+        if (item.locationId == vacatedItemId){
+                item.locationId = 0;
+            }
+            
+        }   
     }
 
     public void UpdateInventoryList()

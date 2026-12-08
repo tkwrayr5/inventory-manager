@@ -308,6 +308,7 @@ public partial class Form1 : Form
             {
                 Console.WriteLine("Not a child node, or missing parent");
             }
+            inventoryList.ExpandAll();
         }
     }
 }

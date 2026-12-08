@@ -13,11 +13,14 @@ public partial class Form1 : Form
     List<InventoryItem> InventoryTable = new List<InventoryItem>();
     static string appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
     string appFolder = Path.Combine(appData, "InventoryManager");
+    private static bool itemSelected = false;
     TreeView inventoryList = new TreeView();
     InventoryItem selectedItem = new InventoryItem();
+    InventoryItem highlightedItem = new InventoryItem();
     Label labelValue = new Label();
     Label labelQuantity = new Label();
     TextBox textboxNotes = new TextBox();
+    Button selectItemButton = new Button();
     public Form1()
     {
         Directory.CreateDirectory(appFolder);
@@ -41,7 +44,7 @@ public partial class Form1 : Form
         labelQ.Text = "Quantity";
 
         tableLayout.ColumnCount = 2;
-        tableLayout.RowCount = 4;
+        tableLayout.RowCount = 5;
         detailsLayout.ColumnCount = 2;
         detailsLayout.RowCount = 2;
         tableLayout.Dock = DockStyle.Fill;
@@ -72,15 +75,24 @@ public partial class Form1 : Form
         removeItemButton.Click += removeClick;
         tableLayout.Controls.Add(removeItemButton, 1, 2);
 
+        selectItemButton.Text = "Select Item";
+        selectItemButton.Click += selectClick;
+        tableLayout.Controls.Add(selectItemButton, 0, 3);
+
+        Button moveItemButton = new Button();
+        moveItemButton.Text = "Move Item";
+        moveItemButton.Click += moveClick;
+        tableLayout.Controls.Add(moveItemButton, 1, 3);
+
         Button editItemButton = new Button();
         editItemButton.Text = "Edit Item";
         editItemButton.Click += editClick;
-        tableLayout.Controls.Add(editItemButton, 0, 3);
+        tableLayout.Controls.Add(editItemButton, 0, 4);
 
         Button valueButton = new Button();
         valueButton.Text = "Total Value";
         valueButton.Click += valueClick;
-        tableLayout.Controls.Add(valueButton, 1, 3);
+        tableLayout.Controls.Add(valueButton, 1, 4);
         
 
         this.Controls.Add(tableLayout);
@@ -110,10 +122,10 @@ public partial class Form1 : Form
     }
     private void treeClick(object sender, TreeNodeMouseClickEventArgs e)
     {
-       selectedItem = (InventoryItem)e.Node.Tag;
-       labelValue.Text = selectedItem.price.ToString();
-       labelQuantity.Text = selectedItem.quantity.ToString();
-       textboxNotes.Text = selectedItem.notes;
+       highlightedItem = (InventoryItem)e.Node.Tag;
+       labelValue.Text = highlightedItem.price.ToString();
+       labelQuantity.Text = highlightedItem.quantity.ToString();
+       textboxNotes.Text = highlightedItem.notes;
     }
     private void addClick(object sender, EventArgs e)
     {
@@ -133,9 +145,9 @@ public partial class Form1 : Form
             newItem.quantity = 1;
             newItem.price = 0.00m;
             newItem.notes = "Notes go here"; 
-            if (selectedItem != null)
+            if (highlightedItem != null)
             {
-               newItem.locationId = selectedItem.Id; 
+               newItem.locationId = highlightedItem.Id; 
             }
             else
             {
@@ -152,17 +164,17 @@ public partial class Form1 : Form
         RemoveItemForm removeItemWindow = new RemoveItemForm();
         if (removeItemWindow.ShowDialog() == DialogResult.OK)
         {
-            if (selectedItem != null)
+            if (highlightedItem != null)
             {
-            sendNestedItemsToFront(selectedItem.locationId);
-            inventoryList.Nodes.Remove(selectedItem.node);
-            InventoryTable.RemoveAll(item => item.Id == selectedItem.Id);
-            lookUpTable.Remove(selectedItem.Id);
+            sendNestedItemsToFront(highlightedItem.Id);
+            inventoryList.Nodes.Remove(highlightedItem.node);
+            InventoryTable.RemoveAll(item => item.Id == highlightedItem.Id);
+            lookUpTable.Remove(highlightedItem.Id);
             UpdateInventoryList();
             ExportCsv(appFolder, InventoryTable);
             }
         }
-        selectedItem = null;
+        highlightedItem = null;
         removeItemWindow.Dispose();
     }
     private void editClick(object sender, EventArgs e)
@@ -170,11 +182,11 @@ public partial class Form1 : Form
         ItemDetailsForm editItemWindow = new ItemDetailsForm();
         if (editItemWindow.ShowDialog() == DialogResult.OK)
         {
-            if(selectedItem != null)
+            if(highlightedItem != null)
             {
-                selectedItem.quantity = editItemWindow.ItemQuantity;
-                selectedItem.price = (decimal)editItemWindow.ItemValue;
-                selectedItem.notes = editItemWindow.ItemNotes;
+                highlightedItem.quantity = editItemWindow.ItemQuantity;
+                highlightedItem.price = (decimal)editItemWindow.ItemValue;
+                highlightedItem.notes = editItemWindow.ItemNotes;
                 UpdateInventoryList();
                 ExportCsv(appFolder, InventoryTable);
             }
@@ -191,6 +203,41 @@ public partial class Form1 : Form
             
         }
         valueWindow.Dispose();
+    }
+     private void selectClick(object sender, EventArgs e)
+    {
+        if (itemSelected)
+        {
+            selectedItem = new InventoryItem();
+            itemSelected = false;
+            selectItemButton.Text = "Select Item";
+        }
+        else
+        {
+           selectedItem = highlightedItem;  
+           itemSelected = true;
+           selectItemButton.Text = "Deselect";
+        }
+    }
+     private void moveClick(object sender, EventArgs e)
+    {
+            foreach (var item in InventoryTable)
+            {
+                if (item.Id == selectedItem.Id)
+                {
+                    if (selectedItem != highlightedItem)
+                    {
+                        item.locationId = highlightedItem.Id;
+                    }
+                    else
+                    {
+                        item.locationId = 0;
+                    }
+                    itemSelected = false;
+                    selectItemButton.Text = "Select Item";
+                    UpdateInventoryList();
+                }
+            }
     }
 
     public static decimal sumValue(List<InventoryItem> inventorylist)
